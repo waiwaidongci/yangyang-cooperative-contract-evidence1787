@@ -1,0 +1,209 @@
+[
+  {
+    "action": "grant-desk",
+    "data": {
+      "desk": "buyer",
+      "revision": 1,
+      "allow": ["procurement"],
+      "deny": []
+    },
+    "expect": {"desk": "buyer", "revision": 1}
+  },
+  {
+    "action": "register-contract-edition",
+    "data": {
+      "contract": "orchard-c01",
+      "edition": 1,
+      "caption": "Orchard 合作社 2026 供应合同",
+      "chapters": ["pay-a", "pay-b", "pay-c"],
+      "at": 0
+    },
+    "expect": {"contract": "orchard-c01", "edition": 1, "state": "registering", "manifest_count": 3, "active_edition": null}
+  },
+  {
+    "action": "ingest-contract-chapters",
+    "data": {
+      "contract": "orchard-c01",
+      "edition": 1,
+      "batch_id": "demo-v1-batch-1",
+      "at": 600000,
+      "chapters": [
+        {
+          "chapter": "pay-a",
+          "title": "付款方式",
+          "audience": "procurement",
+          "text": "付款方式为银行转账，采购方凭供应方开具的发票支付货款。"
+        },
+        {
+          "chapter": "pay-b",
+          "title": "账期与违约金",
+          "audience": "procurement",
+          "text": "付款账期为验收合格后30天；逾期付款按日万分之五支付违约金。"
+        }
+      ]
+    },
+    "expect": {"edition": 1, "ingested": 2, "received": 2, "manifest": 3, "complete": false, "state": "registering"}
+  },
+  {
+    "action": "ingest-contract-chapters",
+    "data": {
+      "contract": "orchard-c01",
+      "edition": 1,
+      "batch_id": "demo-v1-batch-2",
+      "at": 600000,
+      "chapters": [
+        {
+          "chapter": "pay-c",
+          "title": "发票与保证金",
+          "audience": "procurement",
+          "text": "供应方开具增值税发票，并缴纳履约保证金。"
+        }
+      ]
+    },
+    "expect": {"ingested": 1, "received": 3, "complete": true, "state": "ready"}
+  },
+  {
+    "action": "run-chapter-index",
+    "data": {"limit": 2, "at": 600000},
+    "expect": {"processed": 2, "remaining": 1}
+  },
+  {
+    "action": "resume-chapter-index",
+    "data": {"at": 600000},
+    "expect": {"processed": 1, "remaining": 0}
+  },
+  {
+    "action": "activate-contract-edition",
+    "data": {"contract": "orchard-c01", "edition": 1, "at": 600000},
+    "expect": {"contract": "orchard-c01", "edition": 1, "switched": true, "generation": 1, "state": "active"}
+  },
+  {
+    "action": "search-payment-terms",
+    "data": {
+      "desk": "buyer",
+      "at": 600000,
+      "keywords": ["付款", "账期", "发票", "违约金"]
+    },
+    "expect": {"policy_revision": 1, "total": 3, "returned": 3}
+  },
+  {
+    "action": "register-contract-version",
+    "data": {
+      "contract": "orchard-c01",
+      "edition": 2,
+      "caption": "Orchard 合作社 2026 供应合同（修订二版）",
+      "chapters": ["pay-a", "pay-b", "pay-c", "pay-e"],
+      "at": 600000
+    },
+    "expect": {"edition": 2, "manifest_count": 4, "state": "registering", "active_edition": 1}
+  },
+  {
+    "action": "ingest-chapter-batch",
+    "data": {
+      "contract": "orchard-c01",
+      "edition": 2,
+      "batch_id": "demo-v2-full",
+      "at": 600000,
+      "chapters": [
+        {
+          "chapter": "pay-a",
+          "title": "付款方式",
+          "audience": "procurement",
+          "text": "付款方式为银行转账，采购方凭供应方开具的发票支付货款。"
+        },
+        {
+          "chapter": "pay-b",
+          "title": "账期与违约金",
+          "audience": "procurement",
+          "text": "付款账期为验收合格后45天；逾期付款按日万分之五支付违约金。"
+        },
+        {
+          "chapter": "pay-c",
+          "title": "发票与保证金",
+          "audience": "procurement",
+          "text": "供应方开具增值税发票，并缴纳履约保证金。"
+        },
+        {
+          "chapter": "pay-e",
+          "title": "质量保证金",
+          "audience": "procurement",
+          "text": "质量保证金为合同金额的5%，质保期满后30天内无息退还。"
+        }
+      ]
+    },
+    "expect": {"ingested": 4, "received": 4, "complete": true, "state": "ready"}
+  },
+  {
+    "action": "run-chapter-index",
+    "data": {"at": 600000},
+    "expect": {"processed": 4, "remaining": 0}
+  },
+  {
+    "action": "withdraw-chapter",
+    "data": {
+      "contract": "orchard-c01",
+      "chapter": "pay-b",
+      "at": 600001,
+      "reason": "发布方撤回账期章节"
+    },
+    "expect": {"withdrawn": true, "event_seq": 1}
+  },
+  {
+    "action": "keyword-search",
+    "data": {
+      "desk": "buyer",
+      "at": 600000,
+      "keywords": ["付款", "账期", "发票", "违约金", "保证金"]
+    },
+    "expect": {"total": 2}
+  },
+  {
+    "action": "switch-contract-edition",
+    "data": {"contract": "orchard-c01", "edition": 2, "at": 600002},
+    "expect": {"edition": 2, "switched": true, "generation": 2, "previous_edition": 1}
+  },
+  {
+    "action": "search-payment-clauses",
+    "data": {
+      "desk": "buyer",
+      "at": 600000,
+      "keywords": ["付款", "账期", "发票", "违约金", "保证金"]
+    },
+    "expect": {"total": 3}
+  },
+  {
+    "action": "restore-chapter",
+    "data": {
+      "contract": "orchard-c01",
+      "chapter": "pay-b",
+      "edition": 2,
+      "at": 600003,
+      "reason": "撤回后由修订二版明确恢复"
+    },
+    "expect": {"restored": true, "event_seq": 2, "withdrawal_seq": 1}
+  },
+  {
+    "action": "find-payment-terms",
+    "data": {
+      "desk": "buyer",
+      "at": 600000,
+      "keywords": ["付款", "账期", "发票", "违约金", "保证金"]
+    },
+    "expect": {"total": 4}
+  },
+  {
+    "action": "chapter-index-status",
+    "data": {},
+    "expect": {"pending_total": 0}
+  },
+  {
+    "action": "restore-contract-chapter",
+    "data": {
+      "contract": "orchard-c01",
+      "chapter": "pay-a",
+      "edition": 2,
+      "at": 600004
+    },
+    "error": 409
+  }
+]
